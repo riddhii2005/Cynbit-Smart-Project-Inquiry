@@ -1,215 +1,347 @@
+import React, { useState } from "react";
+import "./App.css";
 
-import React, { useEffect, useState } from "react";
-import "./index.css";
+const API_URL = "https://cynbit-smart-project-inquiry.onrender.com/api/inquiries";
 
-function AdminDashboard() {
-    const [inquiries, setInquiries] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+function App() {
+    const [formData, setFormData] = useState({
+        name: "",
+        email: "",
+        phone: "",
+        projectType: "",
+        projectDetail: "",
+        budget: "",
+        timeline: "",
+        requirements: ""
+    });
 
-    const fetchInquiries = async () => {
+    const [loading, setLoading] = useState(false);
+    const [message, setMessage] = useState("");
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+
+        setFormData({
+            ...formData,
+            [name]: value,
+            ...(name === "projectType" ? { projectDetail: "" } : {})
+        });
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        setMessage("");
+
         try {
-            setLoading(true);
-            const response = await fetch("https://cynbit-smart-project-inquiry.onrender.com/api/inquiries");
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch inquiries");
-            }
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(formData)
+            });
 
             const result = await response.json();
-            setInquiries(result.data || []);
-            setError("");
-        } catch (err) {
-            setError("Unable to load inquiries. Please check backend.");
+
+            if (!response.ok) {
+                throw new Error(result.message || "Submission failed");
+            }
+
+            setMessage("Your inquiry has been submitted successfully!");
+
+            setFormData({
+                name: "",
+                email: "",
+                phone: "",
+                projectType: "",
+                projectDetail: "",
+                budget: "",
+                timeline: "",
+                requirements: ""
+            });
+
+        } catch (error) {
+            setMessage("Unable to submit inquiry. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
-    const deleteInquiry = async (id) => {
-        const confirmDelete = window.confirm(
-            "Are you sure you want to delete this inquiry?"
-        );
-
-        if (!confirmDelete) return;
-
-        try {
-            const response = await fetch(
-                `http://localhost:5000/api/inquiries/${id}`,
-                { method: "DELETE" }
-            );
-
-            const result = await response.json();
-
-            if (result.success) {
-                setInquiries(prev => prev.filter(item => item._id !== id));
-            }
-        } catch (error) {
-            alert("Unable to delete inquiry.");
-        }
+    const projectOptions = {
+        "Web Development": [
+            "Business Website",
+            "E-commerce Website",
+            "Portfolio Website",
+            "Web Application"
+        ],
+        "App Development": [
+            "Android Application",
+            "iOS Application",
+            "Cross-platform Application"
+        ],
+        "UI/UX Design": [
+            "Website UI Design",
+            "Mobile App UI Design",
+            "Complete UX Research"
+        ],
+        "Other": [
+            "Digital Marketing",
+            "Other Digital Solution"
+        ]
     };
 
-    useEffect(() => {
-        fetchInquiries();
-    }, []);
+    const inputStyle = {
+        width: "100%",
+        padding: "13px",
+        marginTop: "8px",
+        border: "1px solid #ddd",
+        borderRadius: "7px",
+        fontSize: "15px",
+        boxSizing: "border-box"
+    };
 
-    const cardStyle = {
-        background: "white",
-        padding: "22px",
-        borderRadius: "12px",
-        boxShadow: "0 3px 12px rgba(0,0,0,0.06)"
+    const labelStyle = {
+        display: "block",
+        fontWeight: "600",
+        marginBottom: "18px",
+        color: "#172554"
     };
 
     return (
         <div style={{
-            minHeight: "100vh",
-            background: "#f3f6fc",
             fontFamily: "Arial, sans-serif",
-            padding: "35px"
+            color: "#172554",
+            minHeight: "100vh",
+            background: "#f5f7fc"
         }}>
-            <header style={{
+
+            <nav style={{
+                background: "white",
+                padding: "22px 8%",
                 display: "flex",
                 justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "15px"
+                alignItems: "center"
             }}>
-                <div>
-                    <h1 style={{ color: "#172554", marginBottom: "8px" }}>
-                        CYNBIT
-                    </h1>
-                    <p style={{ color: "#64748b" }}>
-                        Smart Project Inquiry Management
-                    </p>
-                </div>
-
-                <button onClick={fetchInquiries} style={{
-                    background: "#2563eb",
-                    color: "white",
-                    border: "none",
-                    padding: "12px 22px",
-                    borderRadius: "7px",
-                    cursor: "pointer"
+                <h2 style={{ margin: 0, color: "#172554" }}>CYNBIT</h2>
+                <a href="#inquiry" style={{
+                    textDecoration: "none",
+                    color: "#2563eb",
+                    fontWeight: "bold"
                 }}>
-                    Refresh Data
-                </button>
-            </header>
-
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: "20px",
-                marginTop: "35px"
-            }}>
-                <div style={cardStyle}>
-                    <h3 style={{ color: "#64748b" }}>Total Inquiries</h3>
-                    <h1 style={{ color: "#172554", marginTop: "12px" }}>
-                        {inquiries.length}
-                    </h1>
-                </div>
-
-                <div style={cardStyle}>
-                    <h3 style={{ color: "#64748b" }}>Web Development</h3>
-                    <h1 style={{ color: "#2563eb", marginTop: "12px" }}>
-                        {inquiries.filter(i =>
-                            i.projectType === "Web Development"
-                        ).length}
-                    </h1>
-                </div>
-
-                <div style={cardStyle}>
-                    <h3 style={{ color: "#64748b" }}>Mobile App</h3>
-                    <h1 style={{ color: "#16a34a", marginTop: "12px" }}>
-                        {inquiries.filter(i =>
-                            i.projectType === "Mobile App Development"
-                        ).length}
-                    </h1>
-                </div>
-            </div>
+                    Contact Us
+                </a>
+            </nav>
 
             <section style={{
-                ...cardStyle,
-                marginTop: "30px",
-                overflowX: "auto"
+                textAlign: "center",
+                padding: "65px 20px",
+                background: "#172554",
+                color: "white"
             }}>
-                <h2 style={{ color: "#172554", marginBottom: "22px" }}>
-                    Project Inquiries
-                </h2>
+                <h1 style={{ fontSize: "40px" }}>
+                    Smart Project Inquiry System
+                </h1>
 
-                {loading && <p>Loading inquiries...</p>}
+                <p style={{ fontSize: "18px", color: "#dbeafe" }}>
+                    Have a project idea? Let's build something amazing together.
+                </p>
 
-                {error && (
-                    <p style={{ color: "red" }}>{error}</p>
-                )}
-
-                {!loading && !error && inquiries.length === 0 && (
-                    <p>No inquiries available.</p>
-                )}
-
-                {!loading && inquiries.length > 0 && (
-                    <table style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        minWidth: "850px"
-                    }}>
-                        <thead>
-                            <tr style={{
-                                background: "#172554",
-                                color: "white",
-                                textAlign: "left"
-                            }}>
-                                {["Name", "Email", "Phone", "Project", "Budget", "Timeline", "Action"].map(item => (
-                                    <th key={item} style={{ padding: "14px" }}>
-                                        {item}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {inquiries.map(item => (
-                                <tr key={item._id}>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.name}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.email}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.phone || "-"}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.projectType}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.budget || "-"}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        {item.timeline || "-"}
-                                    </td>
-                                    <td style={{ padding: "14px", borderBottom: "1px solid #ddd" }}>
-                                        <button
-                                            onClick={() => deleteInquiry(item._id)}
-                                            style={{
-                                                background: "#dc2626",
-                                                color: "white",
-                                                border: "none",
-                                                padding: "8px 12px",
-                                                borderRadius: "5px",
-                                                cursor: "pointer"
-                                            }}
-                                        >
-                                            Delete
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
+                <a href="#inquiry" style={{
+                    display: "inline-block",
+                    marginTop: "20px",
+                    padding: "13px 25px",
+                    background: "#2563eb",
+                    color: "white",
+                    borderRadius: "7px",
+                    textDecoration: "none"
+                }}>
+                    Start Your Project
+                </a>
             </section>
+
+            <section id="inquiry" style={{
+                maxWidth: "850px",
+                margin: "50px auto",
+                padding: "35px",
+                background: "white",
+                borderRadius: "12px",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.06)"
+            }}>
+                <div style={{ textAlign: "center", marginBottom: "30px" }}>
+                    <h2>LET'S CONNECT</h2>
+                    <h1>Tell Us About Your Project</h1>
+                    <p>Share your project requirements and get started with us.</p>
+                </div>
+
+                <form onSubmit={handleSubmit}>
+
+                    <label style={labelStyle}>
+                        Full Name
+                        <input
+                            style={inputStyle}
+                            type="text"
+                            name="name"
+                            placeholder="Enter your full name"
+                            value={formData.name}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label style={labelStyle}>
+                        Email Address
+                        <input
+                            style={inputStyle}
+                            type="email"
+                            name="email"
+                            placeholder="Enter your email"
+                            value={formData.email}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label style={labelStyle}>
+                        Phone Number
+                        <input
+                            style={inputStyle}
+                            type="tel"
+                            name="phone"
+                            placeholder="Enter your phone number"
+                            value={formData.phone}
+                            onChange={handleChange}
+                        />
+                    </label>
+
+                    <label style={labelStyle}>
+                        Project Type
+                        <select
+                            style={inputStyle}
+                            name="projectType"
+                            value={formData.projectType}
+                            onChange={handleChange}
+                            required
+                        >
+                            <option value="">Select Project Type</option>
+                            {Object.keys(projectOptions).map(option => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    {formData.projectType && (
+                        <label style={labelStyle}>
+                            Project Category
+                            <select
+                                style={inputStyle}
+                                name="projectDetail"
+                                value={formData.projectDetail}
+                                onChange={handleChange}
+                                required
+                            >
+                                <option value="">Select an option</option>
+                                {projectOptions[formData.projectType].map(option => (
+                                    <option key={option} value={option}>
+                                        {option}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+
+                    <label style={labelStyle}>
+                        Estimated Budget
+                        <select
+                            style={inputStyle}
+                            name="budget"
+                            value={formData.budget}
+                            onChange={handleChange}
+                            required
+                        >
+                            <option value="">Select Budget</option>
+                            <option>Below ₹10,000</option>
+                            <option>₹10,000 - ₹25,000</option>
+                            <option>₹25,000 - ₹50,000</option>
+                            <option>Above ₹50,000</option>
+                        </select>
+                    </label>
+
+                    <label style={labelStyle}>
+                        Project Timeline
+                        <select
+                            style={inputStyle}
+                            name="timeline"
+                            value={formData.timeline}
+                            onChange={handleChange}
+                            required
+                        >
+                            <option value="">Select Timeline</option>
+                            <option>Within 1 Month</option>
+                            <option>1-3 Months</option>
+                            <option>3-6 Months</option>
+                            <option>Flexible</option>
+                        </select>
+                    </label>
+
+                    <label style={labelStyle}>
+                        Project Requirements
+                        <textarea
+                            style={{ ...inputStyle, minHeight: "120px" }}
+                            name="requirements"
+                            placeholder="Describe your project requirements..."
+                            value={formData.requirements}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        style={{
+                            width: "100%",
+                            padding: "15px",
+                            background: "#2563eb",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "7px",
+                            fontSize: "16px",
+                            fontWeight: "bold",
+                            cursor: "pointer"
+                        }}
+                    >
+                        {loading ? "Submitting..." : "Submit Inquiry"}
+                    </button>
+
+                    {message && (
+                        <p style={{
+                            textAlign: "center",
+                            marginTop: "20px",
+                            color: message.includes("successfully")
+                                ? "green"
+                                : "red"
+                        }}>
+                            {message}
+                        </p>
+                    )}
+
+                </form>
+            </section>
+
+            <footer style={{
+                textAlign: "center",
+                padding: "25px",
+                background: "#172554",
+                color: "white"
+            }}>
+                © 2026 CYNBIT. All Rights Reserved.
+            </footer>
+
         </div>
     );
 }
 
-export default AdminDashboard;
+export default App;

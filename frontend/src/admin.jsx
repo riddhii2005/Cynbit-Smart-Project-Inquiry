@@ -31,10 +31,10 @@ function AdminDashboard() {
         if (!window.confirm("Delete this inquiry?")) return;
 
         try {
-            const response = await fetch(
-                `http://localhost:5000/api/inquiries/${id}`,
-                { method: "DELETE" }
-            );
+           const response = await fetch(
+    `https://cynbit-smart-project-inquiry.onrender.com/api/inquiries/${id}`,
+    { method: "DELETE" }
+);
 
             const result = await response.json();
 
