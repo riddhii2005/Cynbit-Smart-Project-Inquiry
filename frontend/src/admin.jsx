@@ -11,10 +11,7 @@ function AdminDashboard() {
         try {
             setLoading(true);
 
-            const response = await fetch(
-                "http://localhost:5000/api/inquiries"
-            );
-
+            const response = await fetch("https://cynbit-smart-project-inquiry.onrender.com/api/inquiries");
             const result = await response.json();
 
             if (!response.ok) {
